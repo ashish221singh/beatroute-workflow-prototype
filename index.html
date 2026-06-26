@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Custom Workflow — BeatRoute</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/primeicons@6.0.1/primeicons.css" rel="stylesheet">
+  <style>
+    :root {
+      --br-primary-500:#F78200;--br-primary-400:#F7BD7C;--br-primary-300:#F9F4EF;
+      --br-success-500:#27AE60;--br-success-400:#8FD3AC;--br-success-300:#EDF4F0;
+      --br-warning-500:#E2B93B;--br-warning-400:#EDD99A;--br-warning-300:#FBF4F1;
+      --br-error-500:#EB5757;--br-error-400:#F1A7A7;--br-error-300:#F8F2F2;
+      --br-text-1:#333333;--br-text-2:#4F4F4F;--br-text-3:#828282;--br-text-4:#BDBDBD;
+      --br-stroke:#E4E7EB;--br-bg:#F5F6FA;--br-white:#FFF;
+      --br-fill-500:#E4E4E4;--br-fill-400:#EEEEEE;--br-fill-300:#F5F5F5;
+      --br-blue:#0095DA;--br-blue-bg:#E5F4FB;--br-blue-bd:#A8DCF1;
+      --br-r-sm:6px;--br-r-md:8px;--br-r-lg:12px;--br-r-full:9999px;
+      --br-sh-sm:0 1px 2px rgba(0,0,0,.05);--br-sh-md:0 2px 8px rgba(0,0,0,.08);
+      --ease:cubic-bezier(0,0,.2,1);--fast:150ms;--mod:300ms;
+    }
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:'Roboto',sans-serif;background:var(--br-bg);color:var(--br-text-1);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+    :focus-visible{outline:2px solid var(--br-blue);outline-offset:2px;border-radius:4px}
+    ::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:var(--br-fill-500);border-radius:3px}
+
+    /* ── Header ── */
+    .hd{position:fixed;top:0;left:0;right:0;z-index:300;background:var(--br-white);border-bottom:1px solid var(--br-stroke);height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 24px}
+    .hd-left{display:flex;align-items:center;gap:12px}
+    .hd-back{background:none;border:none;cursor:pointer;color:var(--br-text-2);font-size:16px;padding:6px;border-radius:var(--br-r-sm);transition:background var(--fast) var(--ease)}
+    .hd-back:hover{background:var(--br-fill-300);color:var(--br-text-1)}
+    .hd-title{font-size:15px;font-weight:600;color:var(--br-text-1)}
+    .hd-right{display:flex;align-items:center;gap:10px}
+
+    /* ── Content ── */
+    .ct{padding:84px 20px 84px;}
+
+    /* ── Block card ── */
+    .bk{background:var(--br-white);border:1px solid var(--br-stroke);border-radius:var(--br-r-lg);padding:28px;margin-bottom:16px}
+    .bk-head{display:flex;align-items:center;gap:14px;margin-bottom:28px}
+    .bk-icon{width:38px;height:38px;border-radius:var(--br-r-md);background:var(--br-fill-300);display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--br-text-3);flex-shrink:0}
+    .bk-meta{flex:1}
+    .bk-title{font-size:14px;font-weight:600;color:var(--br-text-1)}
+    .bk-desc{font-size:12px;color:var(--br-text-3);margin-top:3px}
+    .cfg-divider{height:1px;background:var(--br-fill-400);margin:24px 0}
+
+    /* ── Form ── */
+    .fg{display:flex;flex-direction:column;gap:6px}
+    .fg label{font-size:12px;font-weight:600;color:var(--br-text-2);display:flex;align-items:center;gap:4px}
+    .req{color:var(--br-error-500)}
+    .opt{font-weight:400;color:var(--br-text-4);font-size:11px}
+    .hint{font-size:11px;color:var(--br-text-3)}
+    .char-count{font-size:11px;color:var(--br-text-4);text-align:right}
+    .inp{padding:9px 14px;border:1px solid var(--br-stroke);border-radius:var(--br-r-md);font-size:13px;font-family:'Roboto',sans-serif;background:var(--br-white);color:var(--br-text-1);width:100%;transition:border-color var(--fast) var(--ease),box-shadow var(--fast) var(--ease)}
+    .inp:focus{outline:none;border-color:var(--br-primary-500);box-shadow:0 0 0 3px rgba(247,130,0,.12)}
+    .inp::placeholder{color:var(--br-text-4)}
+    textarea.inp{resize:vertical;min-height:80px;line-height:1.6}
+    select.inp{-webkit-appearance:none;appearance:none;padding-right:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%23828282' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;cursor:pointer}
+    .row{display:grid;gap:16px}
+    .row.col2{grid-template-columns:1fr 1fr}
+    .row.col3{grid-template-columns:1fr 1fr 1fr}
+
+    /* ── Toggle row ── */
+    .tg-row{display:flex;align-items:center;justify-content:space-between;gap:20px;background:var(--br-fill-300);border:1px solid var(--br-stroke);border-radius:var(--br-r-md);padding:14px 16px;cursor:pointer;transition:background var(--fast) var(--ease),border-color var(--fast) var(--ease)}
+    .tg-row:hover{background:var(--br-fill-400)}
+    .tg-row.on{background:var(--br-blue-bg);border-color:var(--br-blue-bd)}
+    .tg-body{flex:1}
+    .tg-body-t{font-size:13px;font-weight:500;color:var(--br-text-1)}
+    .tg-body-d{font-size:11px;color:var(--br-text-3);margin-top:2px}
+    .tg{width:36px;height:20px;border-radius:10px;background:var(--br-fill-500);position:relative;cursor:pointer;transition:background var(--fast) var(--ease);flex-shrink:0;border:none;padding:0}
+    .tg.on{background:var(--br-blue)}
+    .tg::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform var(--fast) var(--ease);box-shadow:0 1px 2px rgba(0,0,0,.15)}
+    .tg.on::after{transform:translateX(16px)}
+    .tg-stack{display:flex;flex-direction:column;gap:8px}
+
+    /* ── Buttons ── */
+    .b{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 18px;border-radius:var(--br-r-md);font-size:13px;font-weight:500;font-family:'Roboto',sans-serif;border:1px solid transparent;cursor:pointer;white-space:nowrap;transition:all var(--fast) var(--ease);height:38px}
+    .b:hover{transform:translateY(-1px);box-shadow:var(--br-sh-md)}.b:active{transform:scale(.97);box-shadow:none}
+    .b:disabled{opacity:.45;cursor:not-allowed;pointer-events:none}
+    .b1{background:var(--br-primary-500);color:#fff;border-color:var(--br-primary-500)}.b1:hover{background:#e07600}
+    .b2{background:var(--br-white);color:var(--br-text-2);border-color:var(--br-stroke)}.b2:hover{background:var(--br-fill-300)}
+
+    /* ── Footer ── */
+    .ft{position:fixed;bottom:0;left:0;right:0;z-index:300;background:var(--br-white);border-top:1px solid var(--br-stroke);height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 24px}
+    .ft-info{font-size:12px;color:var(--br-text-4)}
+    .ft-info span{color:var(--br-error-500)}
+    .ft-actions{display:flex;align-items:center;gap:10px}
+
+    /* ── Animations ── */
+    @keyframes fu{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    .fu{animation:fu var(--mod) var(--ease) both}
+
+    /* ── Rich text editor mock ── */
+    .rte-wrap{border:1px solid var(--br-stroke);border-radius:var(--br-r-md);overflow:hidden;transition:border-color var(--fast) var(--ease),box-shadow var(--fast) var(--ease)}
+    .rte-wrap:focus-within{border-color:var(--br-primary-500);box-shadow:0 0 0 3px rgba(247,130,0,.12)}
+    .rte-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:2px;padding:6px 8px;background:var(--br-fill-300);border-bottom:1px solid var(--br-stroke)}
+    .rte-sep{width:1px;height:18px;background:var(--br-stroke);margin:0 4px;flex-shrink:0}
+    .rte-select{padding:4px 22px 4px 8px;border:1px solid var(--br-stroke);border-radius:4px;font-size:11px;font-family:'Roboto',sans-serif;color:var(--br-text-2);background:var(--br-white);cursor:pointer;-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%23828282' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 5px center}
+    .rte-select:focus{outline:none;border-color:var(--br-primary-500)}
+    .rte-btn{width:26px;height:26px;border:none;background:none;border-radius:4px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:var(--br-text-2);font-family:'Roboto',sans-serif;font-weight:700;transition:background var(--fast) var(--ease),color var(--fast) var(--ease)}
+    .rte-btn:hover{background:var(--br-fill-500);color:var(--br-text-1)}
+    .rte-btn.on{background:var(--br-blue-bg);color:var(--br-blue)}
+    .rte-body{min-height:140px;padding:12px 14px;font-size:13px;line-height:1.7;color:var(--br-text-1);outline:none;background:var(--br-white)}
+    .rte-body:empty::before{content:attr(data-placeholder);color:var(--br-text-4)}
+
+    /* ── Date input ── */
+    input[type="date"].inp{cursor:pointer}
+
+    /* ── Frequency explanation strip ── */
+    .freq-explain{display:flex;align-items:flex-start;gap:7px;padding:9px 12px;background:var(--br-blue-bg);border:1px solid var(--br-blue-bd);border-radius:var(--br-r-md);font-size:12px;color:var(--br-text-2);margin-top:2px}
+    .freq-explain i{color:var(--br-blue);flex-shrink:0;font-size:12px;margin-top:1px}
+
+    /* ── After-submit section label ── */
+    .after-label{font-size:12px;font-weight:600;color:var(--br-text-2);margin-bottom:10px}
+
+    /* ── Rank input ── */
+    .rank-row{display:flex;align-items:center;gap:12px}
+    .rank-row .inp{max-width:160px}
+    .rank-badge{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:var(--br-r-full);background:var(--br-fill-300);border:1px solid var(--br-stroke);font-size:11px;font-weight:600;color:var(--br-text-3)}
+
+    /* ── Audience ── */
+    .audience-target{border:1px solid var(--br-stroke);border-radius:var(--br-r-md);overflow:hidden}
+    .audience-target-hd{padding:12px 16px;background:var(--br-fill-300);font-size:12px;font-weight:600;color:var(--br-text-2);display:flex;align-items:center;gap:8px}
+    .audience-target-hd i{color:var(--br-text-4)}
+    .audience-target-body{padding:16px}
+    .audience-divider{width:1px;background:var(--br-stroke);margin:0 20px;align-self:stretch}
+    .audience-panels{display:flex;gap:0}
+    .audience-panel{flex:1;display:flex;flex-direction:column;gap:10px}
+    .audience-panel-label{font-size:11px;font-weight:600;color:var(--br-text-3);text-transform:uppercase;letter-spacing:.4px}
+    .audience-link{color:var(--br-blue);font-size:12px;font-weight:500;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+    .audience-link:hover{text-decoration:underline}
+    .audience-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:var(--br-r-full);background:var(--br-blue-bg);color:var(--br-blue);border:1px solid var(--br-blue-bd);font-size:11px;font-weight:600}
+    .audience-pill.grey{background:var(--br-fill-300);color:var(--br-text-3);border-color:var(--br-stroke)}
+
+    /* ── Participation add button ── */
+    .part-add-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:var(--br-r-full);font-size:12px;font-weight:500;font-family:'Roboto',sans-serif;color:var(--br-blue);background:var(--br-blue-bg);border:1px dashed var(--br-blue-bd);cursor:pointer;transition:all var(--fast) var(--ease)}
+    .part-add-btn:hover{background:#d0ecf8}
+
+    /* ── Info callout ── */
+    .info-callout{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;background:var(--br-blue-bg);border:1px solid var(--br-blue-bd);border-radius:var(--br-r-md);font-size:12px;color:var(--br-text-2)}
+    .info-callout i{color:var(--br-blue);flex-shrink:0;margin-top:1px}
+
+    /* ── UX Preview panel ── */
+    .ux-preview{margin-top:24px;background:#F8F9FC;border:1px solid var(--br-stroke);border-radius:var(--br-r-lg);padding:18px 20px;animation:fu var(--mod) var(--ease) both}
+    .ux-preview-label{font-size:10px;font-weight:700;color:var(--br-text-4);letter-spacing:.9px;text-transform:uppercase;margin-bottom:12px}
+    .ux-preview-body{font-size:13.5px;line-height:1.7;color:var(--br-text-2);margin-bottom:14px}
+    .ux-preview-body strong{color:var(--br-text-1);font-weight:600}
+    .ux-trigger{display:flex;align-items:center;gap:7px;padding:8px 11px;background:var(--br-white);border:1px solid var(--br-stroke);border-radius:var(--br-r-md);font-size:12px;color:var(--br-text-2);margin-bottom:16px}
+    .ux-trigger i{color:var(--br-text-3);font-size:11px;flex-shrink:0}
+    .ux-reminder-label{font-size:11px;color:var(--br-text-4);margin-bottom:8px;font-weight:500}
+    .ux-reminder-card{background:var(--br-white);border:1px solid var(--br-stroke);border-radius:var(--br-r-md);padding:12px 14px;display:flex;align-items:flex-start;gap:11px;box-shadow:var(--br-sh-sm)}
+    .ux-reminder-icon{width:32px;height:32px;border-radius:7px;background:#3B82F6;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+    .ux-reminder-icon i{color:#fff;font-size:13px}
+    .ux-reminder-title{font-size:12px;font-weight:600;color:var(--br-text-1);margin-bottom:3px}
+    .ux-reminder-text{font-size:11.5px;color:var(--br-text-3);line-height:1.55}
+    .ux-reminder-text .ux-link{color:var(--br-blue)}
+    .ux-placeholder{color:var(--br-text-4);font-style:italic}
+  </style>
+</head>
+<body>
+
+  <!-- ── Header ── -->
+  <header class="hd">
+    <div class="hd-left">
+      <button class="hd-back"><i class="pi pi-arrow-left"></i></button>
+      <div class="hd-title">Create Custom Workflow</div>
+    </div>
+    <div class="hd-right"></div>
+  </header>
+
+  <!-- ── Content ── -->
+  <main class="ct">
+
+    <!-- ── Block 1: Identity ── -->
+    <div class="bk fu" style="animation-delay:0ms">
+      <div class="bk-head">
+        <div class="bk-icon"><i class="pi pi-file-edit"></i></div>
+        <div class="bk-meta">
+          <div class="bk-title">Workflow Identity</div>
+          <div class="bk-desc">Name, describe, and give instructions for this workflow</div>
+        </div>
+      </div>
+
+      <div class="fg" style="margin-bottom:16px">
+        <label>Workflow Name <span class="req">*</span></label>
+        <input id="wfName" class="inp" type="text" placeholder="e.g. Retail Visit Checklist" maxlength="100" oninput="onNameInput(this);validateForm()">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="hint">Visible to the sales team and customers on their app</span>
+          <span class="char-count" id="nameCount">0 / 100</span>
+        </div>
+      </div>
+
+      <div class="fg" style="margin-bottom:16px">
+        <label>Description <span class="opt">(optional)</span></label>
+        <textarea id="wfDesc" class="inp" placeholder="Briefly explain the purpose of this workflow…" maxlength="256" oninput="onDescInput(this)"></textarea>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="hint">Shown as a subtitle below the workflow name</span>
+          <span class="char-count" id="descCount">0 / 256</span>
+        </div>
+      </div>
+
+      <div class="fg">
+        <label>Instructions <span class="opt">(optional)</span>
+          <span style="margin-left:4px;padding:2px 7px;border-radius:var(--br-r-full);background:var(--br-fill-300);border:1px solid var(--br-stroke);font-size:10px;font-weight:500;color:var(--br-text-3)">Rich text</span>
+        </label>
+        <div class="rte-wrap">
+          <!-- Toolbar row 1 -->
+          <div class="rte-toolbar">
+            <select class="rte-select" style="width:64px" title="Size">
+              <option>Size</option><option>Small</option><option>Normal</option><option>Large</option><option>Huge</option>
+            </select>
+            <select class="rte-select" style="width:70px" title="Styles">
+              <option>Styles</option><option>Normal</option><option>Heading 1</option><option>Heading 2</option><option>Heading 3</option>
+            </select>
+            <select class="rte-select" style="width:74px" title="Format">
+              <option>Format</option><option>Bold</option><option>Italic</option><option>Strikethrough</option>
+            </select>
+            <select class="rte-select" style="width:66px" title="Font">
+              <option>Font</option><option>Roboto</option><option>Arial</option><option>Georgia</option>
+            </select>
+            <div class="rte-sep"></div>
+            <button class="rte-btn" title="Text color" onclick="toggleRteBtn(this)">A</button>
+            <button class="rte-btn" title="Bold" style="font-weight:700" onclick="toggleRteBtn(this)">B</button>
+            <button class="rte-btn" title="Italic" style="font-style:italic;font-weight:400" onclick="toggleRteBtn(this)">I</button>
+            <button class="rte-btn" title="Underline" style="text-decoration:underline;font-weight:400" onclick="toggleRteBtn(this)">U</button>
+            <div class="rte-sep"></div>
+            <button class="rte-btn" title="Align left" onclick="toggleRteBtn(this)"><i class="pi pi-align-left" style="font-size:11px"></i></button>
+            <button class="rte-btn" title="Align center" onclick="toggleRteBtn(this)"><i class="pi pi-align-center" style="font-size:11px"></i></button>
+            <button class="rte-btn" title="Align right" onclick="toggleRteBtn(this)"><i class="pi pi-align-right" style="font-size:11px"></i></button>
+            <button class="rte-btn" title="Justify" onclick="toggleRteBtn(this)"><i class="pi pi-align-justify" style="font-size:11px"></i></button>
+          </div>
+          <!-- Toolbar row 2 -->
+          <div class="rte-toolbar">
+            <button class="rte-btn" title="Ordered list" onclick="toggleRteBtn(this)"><i class="pi pi-list" style="font-size:11px"></i></button>
+            <button class="rte-btn" title="Bullet list" onclick="toggleRteBtn(this)" style="font-size:13px">•≡</button>
+            <button class="rte-btn" title="Blockquote" onclick="toggleRteBtn(this)" style="font-size:14px">"</button>
+            <div class="rte-sep"></div>
+            <button class="rte-btn" title="Insert link" onclick="toggleRteBtn(this)"><i class="pi pi-link" style="font-size:11px"></i></button>
+            <button class="rte-btn" title="Remove link" onclick="toggleRteBtn(this)"><i class="pi pi-link" style="font-size:11px;opacity:.4"></i></button>
+            <div class="rte-sep"></div>
+            <button class="rte-btn" title="Insert image" onclick="toggleRteBtn(this)"><i class="pi pi-image" style="font-size:11px"></i></button>
+            <button class="rte-btn" title="Insert table" onclick="toggleRteBtn(this)"><i class="pi pi-table" style="font-size:11px"></i></button>
+            <button class="rte-btn" title="Video" onclick="toggleRteBtn(this)"><i class="pi pi-video" style="font-size:11px"></i></button>
+            <button class="rte-btn" title="Fullscreen" onclick="toggleRteBtn(this)"><i class="pi pi-window-maximize" style="font-size:11px"></i></button>
+          </div>
+          <!-- Editable body -->
+          <div class="rte-body" contenteditable="true" data-placeholder="Write instructions shown to the sales team on the mobile app…"></div>
+        </div>
+        <span class="hint">Formatting, images and links are supported. Visible in the workflow detail view on the app.</span>
+      </div>
+    </div>
+
+    <!-- ── Block 2: Schedule ── -->
+    <div class="bk fu" style="animation-delay:40ms">
+      <div class="bk-head">
+        <div class="bk-icon"><i class="pi pi-calendar"></i></div>
+        <div class="bk-meta">
+          <div class="bk-title">Schedule</div>
+          <div class="bk-desc">Set when this workflow is active and how often it can be submitted</div>
+        </div>
+      </div>
+
+      <div class="row col2" style="margin-bottom:16px">
+        <div class="fg">
+          <label>Start Date <span class="req">*</span></label>
+          <input id="startDate" type="date" class="inp" onchange="validateForm()">
+          <span class="hint">Workflow becomes available on this date</span>
+        </div>
+        <div class="fg">
+          <label>End Date <span class="req">*</span></label>
+          <input id="endDate" type="date" class="inp" onchange="validateForm()">
+          <span class="hint">Workflow is hidden after this date</span>
+        </div>
+      </div>
+
+      <div class="fg" style="margin-bottom:24px">
+        <label>How often should people submit?</label>
+        <select class="inp" id="freqSelect" onchange="onFreqChange(this.value)" style="max-width:280px">
+          <option value="unlimited">Anytime</option>
+          <option value="weekly">Once a week</option>
+          <option value="fortnightly">Once every 2 weeks</option>
+          <option value="monthly">Once a month</option>
+          <option value="quarterly">Once a quarter</option>
+        </select>
+        <div id="freqExplain" class="freq-explain">
+          <i class="pi pi-info-circle"></i>
+          <span id="freqExplainText">Workflow opens on the start date. Submits once, then leaves their list.</span>
+        </div>
+      </div>
+
+      <div id="afterSubmitSection">
+        <div class="cfg-divider"></div>
+        <div class="after-label">After they submit</div>
+        <div class="tg-stack">
+          <div class="tg-row" onclick="toggleTg('multiSubTg');updatePreview()">
+            <div class="tg-body">
+              <div class="tg-body-t">Allow more than one submission a day</div>
+              <div class="tg-body-d">Off means one submission per day, even within the same period.</div>
+            </div>
+            <button class="tg" id="multiSubTg" style="pointer-events:none"></button>
+          </div>
+          <div class="tg-row" onclick="toggleTg('hideAfterTg');updatePreview()">
+            <div class="tg-body">
+              <div class="tg-body-t">Hide the workflow once they've submitted</div>
+              <div class="tg-body-d">It comes back at the start of the next period.</div>
+            </div>
+            <button class="tg" id="hideAfterTg" style="pointer-events:none"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── UX Preview ── -->
+      <div class="ux-preview">
+        <div class="ux-preview-label">What users will experience</div>
+        <p class="ux-preview-body" id="uxPreviewBody"></p>
+        <div class="ux-trigger">
+          <i class="pi pi-bell"></i>
+          <span id="uxTriggerText"></span>
+        </div>
+        <div class="ux-reminder-label">Reminder they receive</div>
+        <div class="ux-reminder-card">
+          <div class="ux-reminder-icon"><i class="pi pi-send"></i></div>
+          <div>
+            <div class="ux-reminder-title" id="uxReminderTitle">New submission open</div>
+            <div class="ux-reminder-text" id="uxReminderText"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Block 3: Settings ── -->
+    <div class="bk fu" style="animation-delay:80ms">
+      <div class="bk-head">
+        <div class="bk-icon"><i class="pi pi-sliders-h"></i></div>
+        <div class="bk-meta">
+          <div class="bk-title">Settings</div>
+          <div class="bk-desc">Submission behavior, ranking, and media options</div>
+        </div>
+      </div>
+
+      <div class="tg-stack" style="margin-bottom:24px">
+        <div class="tg-row" onclick="toggleTg('statusTg')">
+          <div class="tg-body">
+            <div class="tg-body-t">Enable Status Tracking of Submissions</div>
+            <div class="tg-body-d">Track submissions with Open / Close status. Users with edit access can update the status.</div>
+          </div>
+          <button class="tg" id="statusTg" style="pointer-events:none"></button>
+        </div>
+
+        <div class="tg-row" onclick="toggleTg('ratingTg')">
+          <div class="tg-body">
+            <div class="tg-body-t">Enable Rating for Submissions</div>
+            <div class="tg-body-d">Allow supervisors to rate each submission on a star scale</div>
+          </div>
+          <button class="tg" id="ratingTg" style="pointer-events:none"></button>
+        </div>
+
+        <div class="tg-row" onclick="toggleTg('approvedTg')">
+          <div class="tg-body">
+            <div class="tg-body-t">Make Approved Submissions Non-editable</div>
+            <div class="tg-body-d">Once approved, users with edit access cannot modify the submission regardless of approval status</div>
+          </div>
+          <button class="tg on" id="approvedTg" style="pointer-events:none"></button>
+        </div>
+
+        <div class="tg-row" onclick="toggleTg('publicUrlTg')">
+          <div class="tg-body">
+            <div class="tg-body-t">Allow Public URL for Media Captured</div>
+            <div class="tg-body-d">Generate publicly shareable links for images and videos in reports</div>
+          </div>
+          <button class="tg" id="publicUrlTg" style="pointer-events:none"></button>
+        </div>
+
+        <div class="tg-row on" onclick="toggleTg('imageOverlayTg')">
+          <div class="tg-body">
+            <div class="tg-body-t">Watermark on Captured Images</div>
+            <div class="tg-body-d">Photos taken in the app will include a watermark with location, customer name and timestamp. Turn off to capture clean images.</div>
+          </div>
+          <button class="tg on" id="imageOverlayTg" style="pointer-events:none"></button>
+        </div>
+      </div>
+
+      <div class="cfg-divider"></div>
+
+      <div class="fg">
+        <label>Rank of Workflow</label>
+        <div class="rank-row">
+          <input class="inp" type="number" min="1" placeholder="e.g. 1" style="max-width:160px">
+          <span class="rank-badge"><i class="pi pi-info-circle" style="font-size:10px"></i> Lower number = higher priority</span>
+        </div>
+        <span class="hint">Controls the display order in the workflow list on the mobile app</span>
+      </div>
+    </div>
+
+    <!-- ── Block 4: Visibility & Promotion ── -->
+    <div class="bk fu" style="animation-delay:120ms">
+      <div class="bk-head">
+        <div class="bk-icon"><i class="pi pi-megaphone"></i></div>
+        <div class="bk-meta">
+          <div class="bk-title">Visibility &amp; Promotion</div>
+          <div class="bk-desc">Control how and where this workflow is surfaced to the sales team</div>
+        </div>
+      </div>
+
+      <div class="tg-stack">
+        <div id="promoteWrap" style="border:1px solid var(--br-stroke);border-radius:var(--br-r-md);overflow:hidden;transition:border-color var(--fast) var(--ease)">
+          <div class="tg-row" onclick="togglePromote()" style="border:none;border-radius:0">
+            <div class="tg-body">
+              <div class="tg-body-t">Promote this Workflow</div>
+              <div class="tg-body-d" id="promoteDesc">Surfaces this workflow as a quick action — pinned on the customer profile page and added to the app menu for team members.</div>
+            </div>
+            <button class="tg" id="promoteTg" style="pointer-events:none"></button>
+          </div>
+          <div id="promoteConfig" style="display:none;animation:fu var(--fast) var(--ease) both;padding:16px 16px 18px;background:var(--br-white);border-top:1px solid var(--br-stroke)">
+            <div class="fg">
+              <label>Promotional Name <span class="req">*</span></label>
+              <input class="inp" id="promoName" type="text" maxlength="20" placeholder="e.g. Quick Order, Check In" oninput="onPromoInput(this)" style="max-width:300px">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;max-width:300px;gap:12px">
+                <span class="hint">Short label shown as the action button to the sales team and customers</span>
+                <span class="char-count" id="promoCount" style="white-space:nowrap;flex-shrink:0">0 / 20</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="participationWrap" style="border:1px solid var(--br-stroke);border-radius:var(--br-r-md);overflow:hidden;transition:border-color var(--fast) var(--ease)">
+          <div class="tg-row" onclick="toggleParticipation()" style="border:none;border-radius:0">
+            <div class="tg-body">
+              <div class="tg-body-t">Participation Tracking</div>
+              <div class="tg-body-d">Track which customers or team members have participated in this workflow or event</div>
+            </div>
+            <button class="tg" id="participationTg" style="pointer-events:none"></button>
+          </div>
+          <div id="participationConfig" style="display:none;animation:fu var(--fast) var(--ease) both;padding:16px 20px 20px;background:var(--br-white);border-top:1px solid var(--br-stroke)">
+            <div class="hint" style="margin-bottom:16px">Select at least one group to continue</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0">
+              <!-- Customers -->
+              <div style="padding-right:24px;border-right:1px solid var(--br-stroke)">
+                <div style="font-size:12px;font-weight:600;color:var(--br-text-2);margin-bottom:10px">Customers</div>
+                <div id="partCustChips" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+                  <button class="part-add-btn" onclick="addPartChip('partCustChips','Customer Subtype')"><i class="pi pi-plus" style="font-size:10px"></i> Select Customer Subtype</button>
+                </div>
+              </div>
+              <!-- Team -->
+              <div style="padding-left:24px">
+                <div style="font-size:12px;font-weight:600;color:var(--br-text-2);margin-bottom:10px">Team Members</div>
+                <div id="partTeamChips" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+                  <button class="part-add-btn" onclick="addPartChip('partTeamChips','Role')"><i class="pi pi-plus" style="font-size:10px"></i> Select Role</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Block 5: Audience ── -->
+    <div class="bk fu" style="animation-delay:160ms">
+      <div class="bk-head">
+        <div class="bk-icon"><i class="pi pi-users"></i></div>
+        <div class="bk-meta">
+          <div class="bk-title">Audience</div>
+          <div class="bk-desc">Who this workflow is for and who on the team submits it</div>
+        </div>
+      </div>
+
+      <!-- Target type — 2 radio cards -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px">
+        <div class="freq-opt on" id="audOptCustomers" onclick="selectAudience('customers')">
+          <div class="freq-radio"></div>
+          <div>
+            <span class="freq-opt-name">Customers</span>
+            <span class="freq-opt-desc">Workflow appears on customer profiles.</span>
+          </div>
+        </div>
+        <div class="freq-opt" id="audOptTeam" onclick="selectAudience('team')">
+          <div class="freq-radio"></div>
+          <div>
+            <span class="freq-opt-name">Sales Team</span>
+            <span class="freq-opt-desc">Workflow appears in the team's app menu.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Audience panels — content changes by selection -->
+      <div style="border:1px solid var(--br-stroke);border-radius:var(--br-r-md);overflow:hidden">
+        <div style="padding:16px 20px 20px;background:var(--br-white)">
+          <div id="audPanels" style="display:grid;grid-template-columns:1fr 1fr;gap:0">
+
+            <!-- On whom (customers only) -->
+            <div id="audCustomerCol" style="padding-right:24px;border-right:1px solid var(--br-stroke)">
+              <div style="font-size:12px;font-weight:600;color:var(--br-text-2);margin-bottom:10px">On whom will this be submitted</div>
+              <div id="audCustChips" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+                <button class="part-add-btn" onclick="addAudChip('audCustChips','Customer Attribute')"><i class="pi pi-plus" style="font-size:10px"></i> Select Customer Attributes</button>
+              </div>
+            </div>
+
+            <!-- Who submits -->
+            <div id="audTeamCol" style="padding-left:24px">
+              <div style="font-size:12px;font-weight:600;color:var(--br-text-2);margin-bottom:10px">Who will submit</div>
+              <div id="audTeamChips" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+                <button class="part-add-btn" onclick="addAudChip('audTeamChips','Designation')"><i class="pi pi-plus" style="font-size:10px"></i> Select Designation</button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ── Footer ── -->
+  <footer class="ft">
+    <div class="ft-info" id="ftInfo">
+      <span>*</span> Workflow Name, Start Date and End Date are required
+    </div>
+    <div class="ft-actions">
+      <button class="b b2">Cancel</button>
+      <button class="b b1" id="saveBtn" disabled>
+        <i class="pi pi-check" style="font-size:12px"></i>
+        Create Workflow
+      </button>
+    </div>
+  </footer>
+
+  <script>
+    /* ── Character counters ── */
+    function onNameInput(el) {
+      document.getElementById('nameCount').textContent = el.value.length + ' / 100';
+    }
+    function onDescInput(el) {
+      document.getElementById('descCount').textContent = el.value.length + ' / 256';
+    }
+
+    /* ── Validation ── */
+    function validateForm() {
+      const name  = document.getElementById('wfName').value.trim();
+      const start = document.getElementById('startDate').value;
+      const end   = document.getElementById('endDate').value;
+      const ok    = name.length > 0 && start !== '' && end !== '';
+      document.getElementById('saveBtn').disabled = !ok;
+      document.getElementById('ftInfo').style.display = ok ? 'none' : 'block';
+    }
+
+    /* ── Toggle ── */
+    function toggleTg(id) {
+      const btn = document.getElementById(id);
+      btn.classList.toggle('on');
+      btn.closest('.tg-row').classList.toggle('on');
+    }
+
+    /* ── RTE toolbar button toggle ── */
+    function toggleRteBtn(btn) {
+      btn.classList.toggle('on');
+    }
+
+    /* ── Frequency dropdown with explanation ── */
+    const freqDesc = {
+      unlimited:   'No fixed schedule — users can submit anytime before the end date.',
+      weekly:      'One submission per week. The period resets every Monday.',
+      fortnightly: 'One submission every two weeks. Resets on Day 1 of each fortnight.',
+      monthly:     'One submission per month. Resets on the 1st of each month.',
+      quarterly:   'One submission per quarter. Resets on the 1st of each quarter.',
+    };
+    function onFreqChange(val) {
+      document.getElementById('freqExplainText').textContent = freqDesc[val] || '';
+      document.getElementById('afterSubmitSection').style.display = '';
+      updatePreview();
+    }
+
+    /* ── UX Preview ── */
+    const periodLabels = { weekly: 'week', fortnightly: 'fortnight', monthly: 'month', quarterly: 'quarter' };
+    const nextPeriod   = { weekly: 'next week', fortnightly: 'the next fortnight', monthly: 'next month', quarterly: 'next quarter' };
+    const periodNoun   = { weekly: 'this week', fortnightly: 'this fortnight', monthly: 'this month', quarterly: 'this quarter' };
+    const triggerWhen  = {
+      unlimited:   'Notification sent once when the workflow opens on the start date',
+      weekly:      'Notification sent every Monday when the week begins',
+      fortnightly: 'Notification sent on Day 1 of every fortnight',
+      monthly:     'Notification sent on the 1st of every month',
+      quarterly:   'Notification sent on the 1st of every quarter',
+    };
+
+    function fmtDate(iso) {
+      if (!iso) return '[End Date]';
+      const d = new Date(iso + 'T00:00:00');
+      return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function updatePreview() {
+      const val      = document.getElementById('freqSelect').value;
+      const rawName  = document.getElementById('wfName').value.trim();
+      const nameHtml = rawName ? rawName : '<span class="ux-placeholder">[Workflow Name]</span>';
+      const endRaw   = document.getElementById('endDate').value;
+      const endFmt   = fmtDate(endRaw);
+      const endHtml  = endRaw ? `<span class="ux-link">${endFmt}</span>` : '<span class="ux-placeholder">[End Date]</span>';
+      const multi    = document.getElementById('multiSubTg').classList.contains('on');
+      const hide     = document.getElementById('hideAfterTg').classList.contains('on');
+
+      let bodyHtml = '';
+      let reminderTitle = 'New submission open';
+      let reminderHtml  = '';
+
+      if (val === 'unlimited') {
+        if (hide) {
+          bodyHtml = `The workflow is open from start date until ${endHtml}. Users submit and it <strong>hides immediately</strong> — it stays hidden for the rest of the period.`;
+        } else {
+          const dayText = multi ? 'as many times a day as needed' : 'once per day';
+          bodyHtml = `The workflow stays open from start date until ${endHtml}. Users can submit <strong>${dayText}</strong> — it never hides.`;
+        }
+        reminderTitle = 'Submission open';
+        reminderHtml  = `${nameHtml} is now open. Submit anytime before ${endHtml}.`;
+      } else {
+        const p     = periodLabels[val];
+        const next  = nextPeriod[val];
+        const pNoun = periodNoun[val];
+        const dayText  = multi ? 'They can log more than one submission the same day.' : 'Only one submission a day is allowed.';
+        const hideText = hide
+          ? `Once they submit, it hides and comes back at the start of ${next}.`
+          : 'The workflow stays visible until the end of the period.';
+        bodyHtml     = `Opens at the start of each ${p}. Users submit <strong>once per ${p}</strong>. ${dayText} ${hideText}`;
+        reminderHtml = `${nameHtml} for ${pNoun} is now open. Submit by <span class="ux-link">[date]</span>.`;
+      }
+
+      document.getElementById('uxPreviewBody').innerHTML     = bodyHtml;
+      document.getElementById('uxReminderTitle').textContent = reminderTitle;
+      document.getElementById('uxReminderText').innerHTML    = reminderHtml;
+      document.getElementById('uxTriggerText').textContent   = triggerWhen[val] || '';
+    }
+
+    /* Init */
+    document.addEventListener('DOMContentLoaded', function() {
+      onFreqChange(document.getElementById('freqSelect').value);
+      document.getElementById('wfName').addEventListener('input', updatePreview);
+      document.getElementById('endDate').addEventListener('change', updatePreview);
+    });
+
+    /* ── Promote toggle ── */
+    function togglePromote() {
+      const btn  = document.getElementById('promoteTg');
+      const row  = btn.closest('.tg-row');
+      const wrap = document.getElementById('promoteWrap');
+      const cfg  = document.getElementById('promoteConfig');
+      btn.classList.toggle('on');
+      row.classList.toggle('on');
+      const on = btn.classList.contains('on');
+      wrap.style.borderColor = on ? 'var(--br-blue-bd)' : 'var(--br-stroke)';
+      cfg.style.display = on ? 'block' : 'none';
+    }
+    function onPromoInput(el) {
+      document.getElementById('promoCount').textContent = el.value.length + ' / 20';
+    }
+
+    /* ── Target change ── */
+    /* ── Audience target selection ── */
+    const promoteDescMap = {
+      customers: 'Surfaces this workflow as a quick action — pinned on the customer profile page for the sales team.',
+      team:      'Surfaces this workflow as a quick action — added to the app menu for team members.',
+    };
+    function selectAudience(val) {
+      document.getElementById('audOptCustomers').classList.toggle('on', val === 'customers');
+      document.getElementById('audOptTeam').classList.toggle('on', val === 'team');
+      const custCol  = document.getElementById('audCustomerCol');
+      const teamCol  = document.getElementById('audTeamCol');
+      const panels   = document.getElementById('audPanels');
+      if (val === 'team') {
+        custCol.style.display = 'none';
+        teamCol.style.paddingLeft = '0';
+        panels.style.gridTemplateColumns = '1fr';
+      } else {
+        custCol.style.display = 'block';
+        teamCol.style.paddingLeft = '24px';
+        panels.style.gridTemplateColumns = '1fr 1fr';
+      }
+      const pd = document.getElementById('promoteDesc');
+      if (pd) pd.textContent = promoteDescMap[val] || promoteDescMap['customers'];
+    }
+
+    /* ── Audience chip helpers ── */
+    const audChipOptions = {
+      'Customer Attribute': ['Region: North', 'Channel: Modern Trade', 'City: Mumbai', 'Tier: A'],
+      'Designation':        ['Sales Rep', 'TSM', 'Area Manager', 'OnSite Exec'],
+    };
+    const audChipIndex = {};
+    function addAudChip(containerId, type) {
+      const container = document.getElementById(containerId);
+      if (!audChipIndex[containerId]) audChipIndex[containerId] = 0;
+      const options = audChipOptions[type];
+      const label   = options[audChipIndex[containerId] % options.length];
+      audChipIndex[containerId]++;
+      const chip = document.createElement('span');
+      chip.className = 'audience-pill';
+      chip.innerHTML = `${label} <button onclick="removeAudChip(this,'${containerId}','${type}')" style="background:none;border:none;cursor:pointer;color:var(--br-blue);font-size:10px;padding:0 0 0 4px"><i class="pi pi-times"></i></button>`;
+      const addBtn = container.querySelector('.part-add-btn');
+      container.insertBefore(chip, addBtn);
+      addBtn.innerHTML = '<i class="pi pi-plus" style="font-size:10px"></i> Add';
+    }
+    function removeAudChip(btn, containerId, type) {
+      btn.closest('.audience-pill').remove();
+      const container = document.getElementById(containerId);
+      const remaining = container.querySelectorAll('.audience-pill');
+      const addBtn    = container.querySelector('.part-add-btn');
+      if (remaining.length === 0) {
+        addBtn.innerHTML = `<i class="pi pi-plus" style="font-size:10px"></i> Select ${type === 'Customer Attribute' ? 'Customer Attributes' : 'Designation'}`;
+      }
+    }
+
+    /* ── Participation tracking ── */
+    function toggleParticipation() {
+      const btn  = document.getElementById('participationTg');
+      const row  = btn.closest('.tg-row');
+      const wrap = document.getElementById('participationWrap');
+      const cfg  = document.getElementById('participationConfig');
+      btn.classList.toggle('on');
+      row.classList.toggle('on');
+      const on = btn.classList.contains('on');
+      wrap.style.borderColor = on ? 'var(--br-blue-bd)' : 'var(--br-stroke)';
+      cfg.style.display = on ? 'block' : 'none';
+    }
+    /* Demo chip labels per type */
+    const partChipOptions = {
+      'Customer Subtype': ['Modern Trade', 'General Trade', 'Pharmacy', 'Horeca'],
+      'Role':             ['Sales Rep', 'TSM', 'Area Manager', 'OnSite Exec'],
+    };
+    const partChipIndex = {};
+    function addPartChip(containerId, type) {
+      const container = document.getElementById(containerId);
+      if (!partChipIndex[containerId]) partChipIndex[containerId] = 0;
+      const options = partChipOptions[type];
+      const label   = options[partChipIndex[containerId] % options.length];
+      partChipIndex[containerId]++;
+      const chip = document.createElement('span');
+      chip.className = 'audience-pill';
+      chip.innerHTML = `${label} <button onclick="removePartChip(this,'${containerId}','${type}')" style="background:none;border:none;cursor:pointer;color:var(--br-blue);font-size:10px;padding:0 0 0 4px"><i class="pi pi-times"></i></button>`;
+      /* Insert before the add button */
+      const addBtn = container.querySelector('.part-add-btn');
+      container.insertBefore(chip, addBtn);
+      /* Swap button label to compact "+ Add" after first chip */
+      addBtn.innerHTML = '<i class="pi pi-plus" style="font-size:10px"></i> Add';
+    }
+    function removePartChip(btn, containerId, type) {
+      btn.closest('.audience-pill').remove();
+      const container  = document.getElementById(containerId);
+      const remaining  = container.querySelectorAll('.audience-pill');
+      const addBtn     = container.querySelector('.part-add-btn');
+      if (remaining.length === 0) {
+        addBtn.innerHTML = `<i class="pi pi-plus" style="font-size:10px"></i> Select ${type}`;
+      }
+    }
+
+  </script>
+
+</body>
+</html>
